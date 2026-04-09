@@ -1,4 +1,14 @@
-import { Color, Material, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, WebGLRenderer } from 'three';
+import {
+  Color,
+  Material,
+  Mesh,
+  MeshBasicMaterial,
+  MeshStandardMaterial,
+  PerspectiveCamera,
+  Scene,
+  SphereGeometry,
+  WebGLRenderer
+} from 'three';
 import { createMainCamera } from './camera';
 import { DebugAxesGizmo } from './debugAxesGizmo';
 import { InputManager } from './input';
@@ -6,17 +16,26 @@ import { createBaseScene } from './scene';
 import { t } from '../i18n';
 import { CollectorEntity } from '../entities/collector';
 import { TrashEntity } from '../entities/trash';
-import { createCityDemoLevel } from '../levels/city_demo';
 import { InteractionSystem, InteractionTarget } from '../player/interaction';
 import { PlayerController } from '../player/playerController';
 import type { CollisionObstacle } from '../player/playerController';
+import type { GameLevelDefinition } from '../levels/catalog';
 import { ProgressSystem } from '../systems/progressSystem';
 import { ScoreSystem } from '../systems/scoreSystem';
 import { UISystem } from '../systems/uiSystem';
 
 interface GameOptions {
   canvasId: string;
+  level: GameLevelDefinition;
 }
+
+interface TrashDebugMarker {
+  trash: TrashEntity;
+  marker: Mesh;
+}
+
+const DEBUG_TRASH_MARKER_VERTICAL_OFFSET = 20.8;
+const DEBUG_TRASH_MARKER_RADIUS = 0.5;
 
 export class Game {
   private readonly renderer: WebGLRenderer;
@@ -31,6 +50,7 @@ export class Game {
 
   private readonly trashItems: TrashEntity[];
   private readonly collectors: CollectorEntity[];
+  private readonly trashDebugMarkers: TrashDebugMarker[];
 
   private readonly camera: PerspectiveCamera;
   private readonly scene: Scene;
@@ -38,6 +58,8 @@ export class Game {
 
   private started = false;
   private completed = false;
+  private trashDebugMarkersVisible = false;
+  private smoothedFps = 60;
 
   private startedAtMs = 0;
   private lastFrameMs = 0;
@@ -58,10 +80,11 @@ export class Game {
       return;
     }
 
-    const deltaSeconds = Math.min((timestampMs - this.lastFrameMs) / 1000, 0.05);
+    const rawDeltaSeconds = Math.max((timestampMs - this.lastFrameMs) / 1000, 0.0001);
+    const deltaSeconds = Math.min(rawDeltaSeconds, 0.05);
     this.lastFrameMs = timestampMs;
 
-    this.update(deltaSeconds, timestampMs);
+    this.update(deltaSeconds, timestampMs, rawDeltaSeconds);
     this.renderer.render(this.scene, this.camera);
     if (this.showDebugAxes) {
       this.debugAxes.render(this.renderer, this.camera);
@@ -87,9 +110,10 @@ export class Game {
     this.input = new InputManager(canvas);
     this.interaction = new InteractionSystem();
 
-    const level = createCityDemoLevel(this.scene);
+    const level = options.level.create(this.scene);
     this.trashItems = level.trashItems;
     this.collectors = level.collectors;
+    this.trashDebugMarkers = this.createTrashDebugMarkers(this.trashItems);
 
     this.player = new PlayerController(this.camera, {
       maxCarry: 2,
@@ -122,8 +146,15 @@ export class Game {
     window.removeEventListener('resize', this.resizeHandler);
   }
 
-  private update(deltaSeconds: number, nowMs: number): void {
+  private update(deltaSeconds: number, nowMs: number, rawDeltaSeconds: number): void {
     this.player.update(deltaSeconds, this.input);
+    const currentFps = 1 / rawDeltaSeconds;
+    this.smoothedFps += (currentFps - this.smoothedFps) * 0.12;
+
+    if (this.input.wasPressed('KeyH')) {
+      this.toggleTrashDebugMarkers();
+    }
+    this.updateTrashDebugMarkers();
 
     const focusedTarget = this.interaction.getFocusedTarget(this.camera, this.trashItems, this.collectors);
     this.applyHighlight(focusedTarget);
@@ -158,7 +189,8 @@ export class Game {
       totalCount: this.progressSystem.getTotal(),
       collectorText,
       hint: this.interaction.getHint(focusedTarget, this.player.getCarryCount(), this.player.maxCarry),
-      elapsedSeconds: (nowMs - this.startedAtMs) / 1000
+      elapsedSeconds: (nowMs - this.startedAtMs) / 1000,
+      fps: this.smoothedFps
     });
 
     this.input.endFrame();
@@ -245,6 +277,57 @@ export class Game {
 
     material.emissive = enabled ? new Color('#2f7d5a') : new Color('#000000');
     material.emissiveIntensity = enabled ? 0.45 : 0;
+  }
+
+  private createTrashDebugMarkers(trashItems: TrashEntity[]): TrashDebugMarker[] {
+    const markerGeometry = new SphereGeometry(DEBUG_TRASH_MARKER_RADIUS, 16, 16);
+    const markerMaterial = new MeshBasicMaterial({
+      color: '#ff1f1f',
+      toneMapped: false,
+      depthWrite: false,
+      depthTest: false
+    });
+
+    const markers: TrashDebugMarker[] = [];
+
+    for (const trash of trashItems) {
+      const marker = new Mesh(markerGeometry, markerMaterial);
+      marker.position.set(
+        trash.mesh.position.x,
+        trash.mesh.position.y + DEBUG_TRASH_MARKER_VERTICAL_OFFSET,
+        trash.mesh.position.z
+      );
+      marker.visible = false;
+      marker.renderOrder = 10_000;
+      this.scene.add(marker);
+      markers.push({ trash, marker });
+    }
+
+    return markers;
+  }
+
+  private toggleTrashDebugMarkers(): void {
+    this.trashDebugMarkersVisible = !this.trashDebugMarkersVisible;
+    this.uiSystem.showEvent(
+      t(this.trashDebugMarkersVisible ? 'event.debugTrashMarkersOn' : 'event.debugTrashMarkersOff'),
+      1300
+    );
+  }
+
+  private updateTrashDebugMarkers(): void {
+    for (const entry of this.trashDebugMarkers) {
+      const shouldShow = this.trashDebugMarkersVisible && entry.trash.isGrounded() && entry.trash.mesh.visible;
+      entry.marker.visible = shouldShow;
+      if (!shouldShow) {
+        continue;
+      }
+
+      entry.marker.position.set(
+        entry.trash.mesh.position.x,
+        entry.trash.mesh.position.y + DEBUG_TRASH_MARKER_VERTICAL_OFFSET,
+        entry.trash.mesh.position.z
+      );
+    }
   }
 
   private readonly getDynamicCollisionObstacles = (): CollisionObstacle[] => {

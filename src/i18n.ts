@@ -2,11 +2,18 @@ type Locale = 'en' | 'ru';
 
 const en = {
   'app.title': 'Make World Cleaner Again',
+  'menu.title': 'Choose Level',
+  'menu.subtitle': 'Pick a location to start the game.',
   'hud.score': 'Score',
   'hud.carry': 'Carry',
   'hud.progress': 'Progress',
   'hud.nearestCollector': 'Nearest Collector',
   'hud.time': 'Time',
+  'hud.fps': 'FPS',
+  'level.cityDemo.name': 'Central District',
+  'level.cityDemo.description': 'Large starter location.',
+  'level.cityQuarter.name': 'City Quarter',
+  'level.cityQuarter.description': 'Small map with 3 collectors.',
   'hint.initial': 'Click to lock pointer. Use WASD + mouse. Press E to interact.',
   'hint.lookAt': 'Look at trash or collector and press E.',
   'hint.inventoryFull': 'Inventory is full. Use a collector first.',
@@ -20,6 +27,8 @@ const en = {
   'event.collectorFull': 'Collector is full',
   'event.trashPicked': 'Trash picked +1',
   'event.trashDisposed': 'Trash disposed +5',
+  'event.debugTrashMarkersOn': 'Trash debug markers: ON',
+  'event.debugTrashMarkersOff': 'Trash debug markers: OFF',
   'ui.disposePraise': 'Nice!',
   'win.title': 'Level Complete',
   'win.defaultSummary': 'You cleaned the area.',
@@ -30,12 +39,19 @@ const en = {
 type MessageKey = keyof typeof en;
 
 const ru: Record<MessageKey, string> = {
-  'app.title': 'Сделаем мир чище',
+  'app.title': 'Сделаем мир чистым снова',
+  'menu.title': 'Выбор уровня',
+  'menu.subtitle': 'Выберите локацию для начала игры.',
   'hud.score': 'Очки',
   'hud.carry': 'В руках',
   'hud.progress': 'Прогресс',
   'hud.nearestCollector': 'Ближайший контейнер',
   'hud.time': 'Время',
+  'hud.fps': 'FPS',
+  'level.cityDemo.name': 'Центральный район',
+  'level.cityDemo.description': 'Большая стартовая локация.',
+  'level.cityQuarter.name': 'Городской квартал',
+  'level.cityQuarter.description': 'Малая карта с 3 мусорными баками.',
   'hint.initial': 'Кликните для захвата курсора. Используйте WASD + мышь. Нажмите E для взаимодействия.',
   'hint.lookAt': 'Наведитесь на мусор или контейнер и нажмите E.',
   'hint.inventoryFull': 'Инвентарь заполнен. Сначала используйте контейнер.',
@@ -49,6 +65,8 @@ const ru: Record<MessageKey, string> = {
   'event.collectorFull': 'Контейнер заполнен',
   'event.trashPicked': 'Мусор подобран +1',
   'event.trashDisposed': 'Мусор выброшен +5',
+  'event.debugTrashMarkersOn': 'Отладочные маркеры мусора: ВКЛ',
+  'event.debugTrashMarkersOff': 'Отладочные маркеры мусора: ВЫКЛ',
   'ui.disposePraise': 'Класс!',
   'win.title': 'Уровень пройден',
   'win.defaultSummary': 'Территория очищена.',
@@ -120,6 +138,9 @@ export function applyStaticTranslations(): void {
   setText('progress-label', t('hud.progress'));
   setText('collector-label', t('hud.nearestCollector'));
   setText('time-label', t('hud.time'));
+  setText('fps-label', t('hud.fps'));
+  setText('level-menu-title', t('menu.title'));
+  setText('level-menu-subtitle', t('menu.subtitle'));
   setText('hint-text', t('hint.initial'));
   setText('win-title', t('win.title'));
   setText('win-summary', t('win.defaultSummary'));

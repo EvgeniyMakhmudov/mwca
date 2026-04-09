@@ -11,6 +11,7 @@ interface HudState {
   collectorText: string;
   hint: string;
   elapsedSeconds: number;
+  fps: number;
 }
 
 function byId<T extends HTMLElement>(id: string): T {
@@ -37,6 +38,7 @@ export class UISystem {
   private readonly carryMax = byId<HTMLSpanElement>('carry-max');
   private readonly progressValue = byId<HTMLSpanElement>('progress-value');
   private readonly collectorValue = byId<HTMLSpanElement>('collector-value');
+  private readonly fpsValue = byId<HTMLSpanElement>('fps-value');
   private readonly hintText = byId<HTMLDivElement>('hint-text');
   private readonly eventText = byId<HTMLDivElement>('event-text');
   private readonly timerValue = byId<HTMLSpanElement>('timer-value');
@@ -64,6 +66,7 @@ export class UISystem {
     this.carryMax.textContent = state.carryMax.toString();
     this.progressValue.textContent = `${state.disposedCount} / ${state.totalCount}`;
     this.collectorValue.textContent = state.collectorText;
+    this.fpsValue.textContent = Math.max(0, Math.round(state.fps)).toString();
     this.hintText.textContent = state.hint;
     this.timerValue.textContent = toClock(state.elapsedSeconds);
 

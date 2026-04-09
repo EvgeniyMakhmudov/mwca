@@ -6,9 +6,17 @@
     <title>Make World Cleaner Again</title>
   </head>
   <body>
-    <div id="app">
+    <div id="app" class="menu-active">
       <canvas id="game-canvas"></canvas>
       <div id="crosshair" aria-hidden="true"></div>
+
+      <div id="level-menu">
+        <div class="overlay-card level-menu-card">
+          <h2 id="level-menu-title">Choose Level</h2>
+          <p id="level-menu-subtitle">Pick a location to start the game.</p>
+          <div id="level-list" class="level-list"></div>
+        </div>
+      </div>
 
       <div id="dispose-badge" class="hidden" aria-hidden="true">
         <div id="dispose-badge-icon" class="dispose-badge-icon">👍</div>
@@ -31,6 +39,7 @@
           <div><span id="progress-label">Progress</span>: <span id="progress-value">0 / 0</span></div>
           <div><span id="collector-label">Nearest Collector</span>: <span id="collector-value">-</span></div>
           <div><span id="time-label">Time</span>: <span id="timer-value">00:00</span></div>
+          <div><span id="fps-label">FPS</span>: <span id="fps-value">0</span></div>
         </div>
         <div id="hint-text" class="hint">Click to lock pointer. Use WASD + mouse. Press E to interact.</div>
         <div id="event-text" class="event hidden"></div>

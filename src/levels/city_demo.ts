@@ -46,16 +46,17 @@ import townhouseWallBaseColorUrl from '../assets/textures/buildings/townhouse/to
 import apartment3fWallBaseColorUrl from '../assets/textures/buildings/apartment_3f/apartment_3f_wall_basecolor_512.png';
 import apartment2fLongWallBaseColorUrl from '../assets/textures/buildings/apartment_2f_long/apartment_2f_long_wall_basecolor_512.png';
 
-const MAP_SIZE = 150;
-const HALF_MAP = MAP_SIZE / 2;
-const ROAD_WIDTH = 8;
-const ROAD_HALF = ROAD_WIDTH / 2;
-const SIDEWALK_WIDTH = 2;
-const BUILDING_SETBACK = 0.2;
-const BUILDING_GAP = 0.25;
-const STREET_CENTERS = [-52, -26, 0, 26, 52] as const;
-const CONFIGURED_COLLECTOR_COUNT = 2;
-const CONFIGURED_TRASH_COUNT: number | null = null;
+let MAP_SIZE = 150;
+let HALF_MAP = MAP_SIZE / 2;
+let ROAD_WIDTH = 8;
+let ROAD_HALF = ROAD_WIDTH / 2;
+let SIDEWALK_WIDTH = 2;
+let BUILDING_SETBACK = 0.2;
+let BUILDING_GAP = 0.25;
+let STREET_CENTERS: readonly number[] = [-52, -26, 0, 26, 52];
+let CONFIGURED_COLLECTOR_COUNT = 2;
+let CONFIGURED_TRASH_COUNT: number | null = null;
+let CROSSING_CLEARANCE_PADDING = 1.1;
 
 type Parent = Scene | Group;
 type BuildingType = 'single' | 'townhouse' | 'apartment3f' | 'apartment2fLong';
@@ -204,7 +205,7 @@ const archetypes: Record<BuildingType, BuildingArchetype> = {
   }
 };
 
-const denseScaleByType: Record<BuildingType, number> = {
+let denseScaleByType: Record<BuildingType, number> = {
   single: 0.9,
   townhouse: 0.84,
   apartment3f: 0.72,
@@ -224,6 +225,73 @@ const placementPattern: BuildingType[] = [
 
 const COLLECTOR_TYPE_CYCLE: CollectorType[] = ['bin_small', 'bin_medium', 'tank_large'];
 const TRASH_TYPES: TrashType[] = ['paper', 'plasticBottle', 'banana', 'cigarettePack', 'box', 'bulk'];
+
+interface CityLevelPreset {
+  mapSize: number;
+  roadWidth: number;
+  sidewalkWidth: number;
+  buildingSetback: number;
+  buildingGap: number;
+  streetCenters: readonly number[];
+  collectorCount: number;
+  trashCount: number | null;
+  crossingClearancePadding: number;
+  spawn: Vector3;
+  denseScaleByType: Record<BuildingType, number>;
+}
+
+const CITY_DEMO_PRESET: CityLevelPreset = {
+  mapSize: 150,
+  roadWidth: 8,
+  sidewalkWidth: 2,
+  buildingSetback: 0.2,
+  buildingGap: 0.25,
+  streetCenters: [-52, -26, 0, 26, 52],
+  collectorCount: 2,
+  trashCount: null,
+  crossingClearancePadding: 1.1,
+  spawn: new Vector3(0, 0, 68),
+  denseScaleByType: {
+    single: 0.9,
+    townhouse: 0.84,
+    apartment3f: 0.72,
+    apartment2fLong: 0.62
+  }
+};
+
+const CITY_QUARTER_PRESET: CityLevelPreset = {
+  mapSize: 75,
+  roadWidth: 7,
+  sidewalkWidth: 1.8,
+  buildingSetback: 0.08,
+  buildingGap: 0.1,
+  streetCenters: [-23, 0, 23],
+  collectorCount: 3,
+  trashCount: null,
+  crossingClearancePadding: 0.85,
+  spawn: new Vector3(0, 0, 31),
+  denseScaleByType: {
+    single: 0.82,
+    townhouse: 0.77,
+    apartment3f: 0.66,
+    apartment2fLong: 0.56
+  }
+};
+
+function applyCityLevelPreset(preset: CityLevelPreset): void {
+  MAP_SIZE = preset.mapSize;
+  HALF_MAP = MAP_SIZE / 2;
+  ROAD_WIDTH = preset.roadWidth;
+  ROAD_HALF = ROAD_WIDTH / 2;
+  SIDEWALK_WIDTH = preset.sidewalkWidth;
+  BUILDING_SETBACK = preset.buildingSetback;
+  BUILDING_GAP = preset.buildingGap;
+  STREET_CENTERS = [...preset.streetCenters];
+  CONFIGURED_COLLECTOR_COUNT = preset.collectorCount;
+  CONFIGURED_TRASH_COUNT = preset.trashCount;
+  CROSSING_CLEARANCE_PADDING = preset.crossingClearancePadding;
+  denseScaleByType = { ...preset.denseScaleByType };
+}
 
 function createBlock(
   parent: Parent,
@@ -569,7 +637,7 @@ function createTrashMesh(type: TrashType): Mesh {
 
 function getBuildableSegments(min: number, max: number, roadCenters: readonly number[]): Segment[] {
   const segments: Segment[] = [];
-  const crossingClearance = ROAD_HALF + SIDEWALK_WIDTH + 1.1;
+  const crossingClearance = ROAD_HALF + SIDEWALK_WIDTH + CROSSING_CLEARANCE_PADDING;
 
   let cursor = min;
   for (const center of roadCenters) {
@@ -839,8 +907,9 @@ function addTrashOnFreePlaces(
   return trashItems;
 }
 
-export function createCityDemoLevel(scene: Scene): LevelData {
-  const spawn = new Vector3(0, 0, 68);
+function createConfiguredCityLevel(scene: Scene, preset: CityLevelPreset): LevelData {
+  applyCityLevelPreset(preset);
+  const spawn = preset.spawn.clone();
   const collisionObstacles: CollisionObstacle[] = [];
   const buildingPlacements: BuildingPlacement[] = [];
   addRoadNetwork(scene);
@@ -874,4 +943,12 @@ export function createCityDemoLevel(scene: Scene): LevelData {
       maxZ: HALF_MAP - 2
     }
   };
+}
+
+export function createCityDemoLevel(scene: Scene): LevelData {
+  return createConfiguredCityLevel(scene, CITY_DEMO_PRESET);
+}
+
+export function createCityQuarterLevel(scene: Scene): LevelData {
+  return createConfiguredCityLevel(scene, CITY_QUARTER_PRESET);
 }
