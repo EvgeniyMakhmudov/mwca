@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Make World Cleaner Again</title>
+  </head>
+  <body>
+    <div id="app">
+      <canvas id="game-canvas"></canvas>
+      <div id="crosshair" aria-hidden="true"></div>
+
+      <div id="dispose-badge" class="hidden" aria-hidden="true">
+        <div id="dispose-badge-icon" class="dispose-badge-icon">👍</div>
+        <div id="dispose-badge-text" class="dispose-badge-text">Класс!</div>
+      </div>
+
+      <div id="carry-visuals" aria-hidden="true">
+        <div id="carry-slot-left" class="carry-slot">
+          <div id="carry-item-left" class="carry-item hidden"></div>
+        </div>
+        <div id="carry-slot-right" class="carry-slot">
+          <div id="carry-item-right" class="carry-item hidden"></div>
+        </div>
+      </div>
+
+      <div id="hud">
+        <div class="hud-panel">
+          <div><span id="score-label">Score</span>: <span id="score-value">0</span></div>
+          <div><span id="carry-label">Carry</span>: <span id="carry-value">0</span>/<span id="carry-max">2</span></div>
+          <div><span id="progress-label">Progress</span>: <span id="progress-value">0 / 0</span></div>
+          <div><span id="collector-label">Nearest Collector</span>: <span id="collector-value">-</span></div>
+          <div><span id="time-label">Time</span>: <span id="timer-value">00:00</span></div>
+        </div>
+        <div id="hint-text" class="hint">Click to lock pointer. Use WASD + mouse. Press E to interact.</div>
+        <div id="event-text" class="event hidden"></div>
+      </div>
+
+      <div id="win-overlay" class="hidden">
+        <div class="overlay-card">
+          <h2 id="win-title">Level Complete</h2>
+          <p id="win-summary">You cleaned the area.</p>
+          <p id="win-reload">Reload the page to play again.</p>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
